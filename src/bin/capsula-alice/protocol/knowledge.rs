@@ -7,7 +7,7 @@ fn wiki_client() -> Option<&'static reqwest::Client> {
     WIKI_CLIENT
         .get_or_init(|| {
             reqwest::Client::builder()
-                .user_agent("CapsulaAlice/0.2 (+https://github.com/sawapap/capsule-alice)")
+                .user_agent("CapsulaAlice/0.2 (+https://github.com/smirnovv2007/marvin-alice)")
                 .timeout(Duration::from_millis(2500))
                 .build()
                 .ok()

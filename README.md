@@ -1,4 +1,6 @@
-# Capsule Alice — автономная Алиса для VK Капсулы Мини и Base
+# Marvin Alice — автономная Алиса для MTS Marvin (форк Capsule Alice)
+
+> Порт [capsule-alice](https://github.com/dikverazaza/capsule-alice) (VK Capsule Mini/Base) на колонку **MTS Marvin** (Amlogic AXG, aarch64, Buildroot). Репозиторий: https://github.com/smirnovv2007/marvin-alice
 
 Полностью автономный голосовой стек на **Rust** и **C/C++** для умных колонок **VK Капсула Мини** и **VK Капсула Base** (ARM64 Linux `aarch64-unknown-linux-musl`), работающий прямо на устройстве без стороннего сервера.
 
@@ -36,8 +38,8 @@ adb connect <IP_КОЛОНКИ>:5555
 
 ```sh
 adb -s <IP_КОЛОНКИ>:5555 shell '
-wget -O /usr/bin/capsula-ota "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/capsula-ota.sh&branch=main" &&
-wget -O /etc/capsula-ota.conf "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/capsula-ota.conf&branch=main" &&
+wget -O /usr/bin/capsula-ota "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-ota.sh" &&
+wget -O /etc/capsula-ota.conf "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-ota.conf" &&
 chmod 755 /usr/bin/capsula-ota &&
 chmod 644 /etc/capsula-ota.conf &&
 /usr/bin/capsula-ota force
@@ -55,7 +57,7 @@ chmod 644 /etc/capsula-ota.conf &&
 
 Для удобного первоначального подключения колонки к Wi-Fi, привязки аккаунта Яндекс и **настройки управления ПК (Deskctl Bridge & WOL)** со смартфона (через Bluetooth) доступно Android-приложение **`capsule-bt-setup.apk`**:
 
-- **Скачать с GitFlic**: [`app/capsule-bt-setup.apk`](https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=app/capsule-bt-setup.apk&branch=main)
+- **Скачать с GitFlic**: [`app/capsule-bt-setup.apk`](https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/app/capsule-bt-setup.apk)
 - **Скачать с GitHub Releases**: [`v20261209.52`](https://github.com/dikverazaza/capsule-alice/releases/tag/v20261209.52)
 
 ---

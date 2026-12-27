@@ -5,15 +5,15 @@
     {
       "dest": "/usr/bin/capsula-ota",
       "asset": "capsula-ota.sh",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/capsula-ota.sh&branch=main",
-      "sha256": "2cc4f504acbb0b33565b93c38924d5f5b6d83a620df74e00b105eb65696bd9ce",
-      "size": 32830,
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-ota.sh",
+      "sha256": "c9b14d6380c97bc7188ea94621bd7f7a83d4ac3ddcb67555e7954d2116137cf5",
+      "size": 33024,
       "mode": "755"
     },
     {
       "dest": "/etc/init.d/S98capsula-ota",
       "asset": "S98capsula-ota",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/S98capsula-ota&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/S98capsula-ota",
       "sha256": "25b17776a06d6da0e704baff35f465beb373bd57a7a081c5f8c818ba541ba0e2",
       "size": 1213,
       "mode": "755"
@@ -21,15 +21,15 @@
     {
       "dest": "/etc/capsula-ota.conf",
       "asset": "capsula-ota.conf",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/capsula-ota.conf&branch=main",
-      "sha256": "c11627b35d64a090a4d58d7aade07b9cd485ff4ce5a83b8b6d5315b347c076bb",
-      "size": 2027,
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-ota.conf",
+      "sha256": "9a702ff367f018b85378486525ff673c3b9c6638417e49f6ded4f41f04f88152",
+      "size": 1885,
       "mode": "644"
     },
     {
       "dest": "/etc/init.d/S50avahi-daemon",
       "asset": "S50avahi-daemon",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/S50avahi-daemon&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/S50avahi-daemon",
       "sha256": "c0c60545f7bb158ff3c82c06a1e80b983f6b684027f89d1e353562df9134fa55",
       "size": 1537,
       "mode": "755"
@@ -37,7 +37,7 @@
     {
       "dest": "/etc/init.d/S97voice-agent.sh",
       "asset": "base-S97voice-agent.sh",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/base/S97voice-agent.sh&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/base/S97voice-agent.sh",
       "sha256": "121e0a0a693aced7edd84e3e6226e327de62314f7f9b1b8ce8c159361fc86159",
       "size": 89,
       "mode": "755"
@@ -45,7 +45,7 @@
     {
       "dest": "/usr/bin/capsula-alice",
       "asset": "base-capsula-alice",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/base/capsula-alice&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/base/capsula-alice",
       "sha256": "08d93b6ca652dc29b4ea0fe0825b77afbdea75cc78da2ec00f6bae3bc9de8d49",
       "size": 2465704,
       "mode": "755"
@@ -53,7 +53,7 @@
     {
       "dest": "/usr/bin/ring_daemon",
       "asset": "base-ring_daemon",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/base/ring_daemon&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/base/ring_daemon",
       "sha256": "cbcecdbc5194940fe1ebd0498e9136ba83749dfe297459a4de1d127e1943bc88",
       "size": 91656,
       "mode": "755"
@@ -61,7 +61,7 @@
     {
       "dest": "/usr/bin/capsula-led",
       "asset": "capsula-led",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/base/capsula-led&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/base/capsula-led",
       "sha256": "5caed8a93487576729a90ccce486c9911a832a5801f6c9d8a260e9f1b46e8391",
       "size": 88216,
       "mode": "755"
@@ -69,7 +69,7 @@
     {
       "dest": "/usr/bin/wakewordd",
       "asset": "wakewordd",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/wakewordd&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/wakewordd",
       "sha256": "cc757b89a37479615304dc53ada53b084fe610c1e959fda209d110c4463e9268",
       "size": 2314720,
       "mode": "755"
@@ -77,7 +77,7 @@
     {
       "dest": "/usr/lib/libc_ww.so",
       "asset": "libc_ww.so",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/libc_ww.so&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/libc_ww.so",
       "sha256": "9eb4241f5fb425e0c5e3af687169bb947e5d530a080abf4e37d1b9cd014a1c94",
       "size": 398096,
       "mode": "644"
@@ -85,7 +85,7 @@
     {
       "dest": "/usr/lib/alisa.tflite",
       "asset": "alisa.tflite",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/alisa.tflite&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/alisa.tflite",
       "sha256": "96dcc262fa0b6a90a046d11f034b37fafcaa63d7ec68e1492316347fb219b10a",
       "size": 60840,
       "mode": "644"
@@ -93,7 +93,7 @@
     {
       "dest": "/usr/bin/capsula-audio",
       "asset": "capsula-audio",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/capsula-audio&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-audio",
       "sha256": "03229d844cd57cb522a424ed1eaa6f3c52e46b3ce002502c49236bbbb09deaaa",
       "size": 2414896,
       "mode": "755"
@@ -101,7 +101,7 @@
     {
       "dest": "/usr/bin/capsula-yandex",
       "asset": "capsula-yandex",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/capsula-yandex&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-yandex",
       "sha256": "04d87fd1fa20657b35a5ab63c26b5f848a472960c8a24003b11c8140eede4e73",
       "size": 2999880,
       "mode": "755"
@@ -109,7 +109,7 @@
     {
       "dest": "/usr/bin/capsula-alice-launcher.sh",
       "asset": "capsula-alice-launcher.sh",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/capsula-alice-launcher.sh&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-alice-launcher.sh",
       "sha256": "60bcf9067b75cb1c78ca4fe3261cb9874b60c9ea78f5cedc2ea5386dbec3db2c",
       "size": 5647,
       "mode": "755"
@@ -117,7 +117,7 @@
     {
       "dest": "/usr/bin/capsula-bt",
       "asset": "capsula-bt",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/capsula-bt&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-bt",
       "sha256": "b0e6e9d0b0b9bdc5a51d571236d97b51281f0b814f6c2438eec5bb3e7fcc3b6f",
       "size": 2758656,
       "mode": "755"
@@ -125,7 +125,7 @@
     {
       "dest": "/etc/init.d/S60bluetooth",
       "asset": "S60bluetooth",
-      "url": "https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/assets/S60bluetooth&branch=main",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/S60bluetooth",
       "sha256": "4607afecd02ace4f65445a17eac62330d9fcfdb1efb30f8543486a1cbf608fef",
       "size": 905,
       "mode": "755"

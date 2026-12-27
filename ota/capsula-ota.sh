@@ -42,11 +42,11 @@ OTA_RETRY_INTERVAL=60
 OTA_DOWNLOAD_TIMEOUT=45
 [ -f "$CONF" ] && . "$CONF"
 
-DEFAULT_SOURCE_GITFLIC="https://gitflic.ru/project/sawapap/capsule-alice/blob/raw?file=ota/{path}&branch=main"
-DEFAULT_SOURCE_PROXY="https://gh-proxy.com/https://raw.githubusercontent.com/sawapap/capsule-alice/main/ota"
-DEFAULT_SOURCE_GITVERSE="https://gitverse.ru/api/repos/sawapap/capsule-alice/raw/branch/main/ota/{path}"
-DEFAULT_SOURCE_GITHUB="https://raw.githubusercontent.com/sawapap/capsule-alice/main/ota"
-DEFAULT_SOURCE_JSDELIVR="https://cdn.jsdelivr.net/gh/sawapap/capsule-alice@main/ota"
+DEFAULT_SOURCE_GITFLIC="https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/{path}"
+DEFAULT_SOURCE_PROXY="https://gh-proxy.com/https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota"
+DEFAULT_SOURCE_GITVERSE="https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/{path}"
+DEFAULT_SOURCE_GITHUB="https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota"
+DEFAULT_SOURCE_JSDELIVR="https://cdn.jsdelivr.net/gh/smirnovv2007/marvin-alice@main/ota"
 
 if [ -n "${CAPSULA_OTA_SOURCES:-}" ]; then
     OTA_SOURCES="$CAPSULA_OTA_SOURCES"
@@ -308,12 +308,10 @@ url_is_allowed() {
     # Manifest generated on GitFlic, GitVerse or GitHub canonical origin may embed
     # raw asset URLs even when fetched via a mirror/proxy or local mirror.
     case "$_cand" in
-        https://gitflic.ru/project/sawapap/capsule-alice/blob/raw\?file=ota/assets/*|\
-        https://gitverse.ru/api/repos/sawapap/capsule-alice/raw/branch/*/ota/assets/*|\
-        https://raw.githubusercontent.com/sawapap/capsule-alice/*/ota/assets/*|\
-        https://gitflic.ru/project/dikverazaza/capsule-alice/blob/raw\?file=ota/assets/*|\
-        https://gitverse.ru/api/repos/dikverazaza/capsule-alice/raw/branch/*/ota/assets/*|\
-        https://raw.githubusercontent.com/dikverazaza/capsule-alice/*/ota/assets/*)
+        https://gitflic.ru/project/smirnovv2007/marvin-alice/blob/raw\?file=ota/assets/*|\
+        https://gitverse.ru/api/repos/smirnovv2007/marvin-alice/raw/branch/*/ota/assets/*|\
+        https://raw.githubusercontent.com/smirnovv2007/marvin-alice/*/ota/assets/*|\
+        https://raw.githubusercontent.com/smirnovv2007/marvin-alice/*/ota/assets/*|        https://gh-proxy.com/https://raw.githubusercontent.com/smirnovv2007/marvin-alice/*/ota/assets/*|        https://gitflic.ru/project/dikverazaza/capsule-alice/blob/raw\?file=ota/assets/*|        https://gitverse.ru/api/repos/dikverazaza/capsule-alice/raw/branch/*/ota/assets/*|        https://raw.githubusercontent.com/dikverazaza/capsule-alice/*/ota/assets/*)
             return 0
             ;;
     esac

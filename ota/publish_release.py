@@ -22,7 +22,7 @@ import urllib.request
 from pathlib import Path
 
 API = "https://api.github.com"
-REPO = "sawapap/capsule-alice"
+REPO = "smirnovv2007/marvin-alice"
 ROOT = Path(__file__).resolve().parent.parent
 OTA_DIR = ROOT / "ota"
 
