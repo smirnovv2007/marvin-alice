@@ -109,11 +109,13 @@ async fn main() -> Result<()> {
         }
     };
 
-    // 3. Unmute speex source and mute Marusia in PulseAudio.
+    // 3. Mic setup.
+    // VK Capsule (PulseAudio): unmute speex source and mute Marusia.
     // Stock `vqe` source already runs Speex AGC at -3 dBFS (agc_lvl 23100, as in the original voice-agent):
     // keep PulseAudio at 100% (65536 = 0 dB) because 150% (98304, +10.57 dB cubic) clipped normal speech into square waves.
-    const SPEEX_SOURCE_VOL: &str = "65536";
-    let mic_setup_script = format!(r#"
+    if config::use_pulseaudio() {
+        const SPEEX_SOURCE_VOL: &str = "65536";
+        let mic_setup_script = format!(r#"
 SOCK=$(grep -oE '/tmp/pulse-[^/]*/native|/run/pulse/native|/var/run/pulse/native' /proc/net/unix | head -n 1)
 if [ -z "$SOCK" ] && [ -S /run/pulse/native ]; then SOCK=/run/pulse/native; fi
 if [ -n "$SOCK" ]; then
@@ -138,9 +140,15 @@ if [ -n "$SOCK" ]; then
     done
 fi
 "#);
-    let mut mic_setup = Command::new("sh");
-    mic_setup.arg("-c").arg(mic_setup_script);
-    spawn_reaped(&mut mic_setup);
+        let mut mic_setup = Command::new("sh");
+        mic_setup.arg("-c").arg(mic_setup_script);
+        spawn_reaped(&mut mic_setup);
+    } else {
+        // Marvin/ALSA: ensure capture path is not muted by SoftMute; do not raise speaker volume.
+        let _ = Command::new("amixer")
+            .args(["-c", &config::alsa_mixer_card(), "sset", "SoftMute Control", "Unmute"])
+            .status();
+    }
 
     // 4. Setup touch monitor & mic control
     let (wake_tx, mut wake_rx) = mpsc::channel(8);
@@ -160,28 +168,51 @@ fi
     });
     spawn_alice_control_server(uniproxy.clone());
 
-    // 6. Spawn PulseAudio microphone recorder with self-healing auto-respawn:
-    //    parec --device=speex --rate=16000 --channels=1 --format=s16le
-    println!("[Audio] Запуск захвата Athena DSP speex микрофона (16kHz 16-bit mono)...");
+    // 6. Spawn microphone recorder with self-healing auto-respawn.
+    //    PulseAudio (VK Capsule): parec --device=speex ...
+    //    ALSA (MTS Marvin): arecord -D <device> -r 16000 -c 1 -f S16_LE -t raw
     let (pcm_tx, mut pcm_rx) = mpsc::channel::<Vec<u8>>(8);
     std::thread::spawn(move || {
         let mut buf = vec![0u8; CHUNK_BYTES];
         loop {
-            let sock = find_pulse_socket();
-            let mut parec_cmd = Command::new("parec");
-            parec_cmd.args([
-                "--device=speex",
-                "--rate=16000",
-                "--channels=1",
-                "--format=s16le",
-                "--latency-msec=20",
-            ]);
-            if let Some(ref s) = sock {
-                parec_cmd.env("PULSE_SERVER", format!("unix:{s}"));
-            }
-            parec_cmd.stdout(Stdio::piped()).stderr(Stdio::null());
+            let mut cap_cmd = if config::use_pulseaudio() {
+                println!("[Audio] Запуск захвата Athena DSP speex микрофона (PulseAudio, 16kHz 16-bit mono)...");
+                let mut cmd = Command::new("parec");
+                cmd.args([
+                    "--device=speex",
+                    "--rate=16000",
+                    "--channels=1",
+                    "--format=s16le",
+                    "--latency-msec=20",
+                ]);
+                if let Some(ref s) = find_pulse_socket() {
+                    cmd.env("PULSE_SERVER", format!("unix:{s}"));
+                }
+                cmd
+            } else {
+                let dev = config::alsa_capture_device();
+                println!("[Audio] Запуск захвата микрофона (ALSA {dev}, 16kHz 16-bit mono)...");
+                let mut cmd = Command::new("arecord");
+                cmd.args([
+                    "-q",
+                    "-D",
+                    &dev,
+                    "-r",
+                    "16000",
+                    "-c",
+                    "1",
+                    "-f",
+                    "S16_LE",
+                    "-t",
+                    "raw",
+                    "--period-size=160",
+                    "--buffer-size=1600",
+                ]);
+                cmd
+            };
+            cap_cmd.stdout(Stdio::piped()).stderr(Stdio::null());
 
-            match parec_cmd.spawn() {
+            match cap_cmd.spawn() {
                 Ok(mut proc) => {
                     if let Some(mut stdout) = proc.stdout.take() {
                         while stdout.read_exact(&mut buf).is_ok() {
@@ -192,7 +223,7 @@ fi
                     let _ = proc.wait();
                 }
                 Err(e) => {
-                    eprintln!("[Audio] Ошибка запуска parec: {e}");
+                    eprintln!("[Audio] Ошибка запуска захвата микрофона: {e}");
                 }
             }
             std::thread::sleep(Duration::from_millis(300));

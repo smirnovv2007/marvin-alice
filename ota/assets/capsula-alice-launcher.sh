@@ -47,45 +47,65 @@ mkfifo /tmp/ring.fifo 2>/dev/null
 mkfifo /run/capsula-yandex/control 2>/dev/null
 chmod 666 /tmp/ring.fifo /run/capsula-yandex/control 2>/dev/null
 
-# Wait up to 30 seconds for PulseAudio (session /tmp/pulse-* on Mini, system /run/pulse/native on Base)
+# Detect audio backend: PulseAudio (VK Capsule) or ALSA (MTS Marvin / others).
+AUDIO_BACKEND="alsa"
 PULSE_SOCK=""
-for i in $(seq 1 30); do
-    PULSE_SOCK=$(find /tmp -name "native" -path "*/pulse-*/*" 2>/dev/null | head -n 1)
-    if [ -z "$PULSE_SOCK" ] && [ -S /run/pulse/native ]; then
-        PULSE_SOCK=/run/pulse/native
-    elif [ -z "$PULSE_SOCK" ] && [ -S /var/run/pulse/native ]; then
-        PULSE_SOCK=/var/run/pulse/native
-    fi
-    if [ -n "$PULSE_SOCK" ]; then
-        break
-    fi
-    sleep 1
-done
+if command -v pactl >/dev/null 2>&1; then
+    for i in $(seq 1 30); do
+        PULSE_SOCK=$(find /tmp -name "native" -path "*/pulse-*/*" 2>/dev/null | head -n 1)
+        if [ -z "$PULSE_SOCK" ] && [ -S /run/pulse/native ]; then
+            PULSE_SOCK=/run/pulse/native
+        elif [ -z "$PULSE_SOCK" ] && [ -S /var/run/pulse/native ]; then
+            PULSE_SOCK=/var/run/pulse/native
+        fi
+        if [ -n "$PULSE_SOCK" ]; then
+            AUDIO_BACKEND="pulse"
+            break
+        fi
+        sleep 1
+    done
+fi
 
-if [ -n "$PULSE_SOCK" ]; then
+if [ "$AUDIO_BACKEND" = "pulse" ] && [ -n "$PULSE_SOCK" ]; then
     export PULSE_SERVER="unix:$PULSE_SOCK"
 fi
 
 # Never raise the speaker volume. Only cap it when above safe restart threshold.
-# Base routes master -> awsm_ladspa -> alsa_playback, so keep master=100% and cap alsa_playback at 26092 (20% = -24 dB).
-if [ -e /dev/led_multi_ctrl ] || [ "$(cat /etc/capsula-model 2>/dev/null)" = "base" ]; then
-    pactl set-sink-volume master 65536 2>/dev/null
-    _vol=$(pactl get-sink-volume alsa_playback 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d '%')
-    case "$_vol" in
-        ''|*[!0-9]*) ;;
-        *) [ "$_vol" -gt 45 ] && pactl set-sink-volume alsa_playback 26092 2>/dev/null ;;
-    esac
-    _speex_vol="100%"
+if [ "$AUDIO_BACKEND" = "pulse" ]; then
+    # Base routes master -> awsm_ladspa -> alsa_playback, so keep master=100% and cap alsa_playback at 26092 (20% = -24 dB).
+    if [ -e /dev/led_multi_ctrl ] || [ "$(cat /etc/capsula-model 2>/dev/null)" = "base" ]; then
+        pactl set-sink-volume master 65536 2>/dev/null
+        _vol=$(pactl get-sink-volume alsa_playback 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d '%')
+        case "$_vol" in
+            ''|*[!0-9]*) ;;
+            *) [ "$_vol" -gt 45 ] && pactl set-sink-volume alsa_playback 26092 2>/dev/null ;;
+        esac
+        _speex_vol="100%"
+    else
+        _vol=$(pactl get-sink-volume master 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d '%')
+        case "$_vol" in
+            ''|*[!0-9]*) ;;
+            *) [ "$_vol" -gt 20 ] && pactl set-sink-volume master 20% 2>/dev/null ;;
+        esac
+        _speex_vol="100%"
+    fi
+    pactl set-source-mute speex 0 2>/dev/null
+    pactl set-source-volume speex "$_speex_vol" 2>/dev/null
 else
-    _vol=$(pactl get-sink-volume master 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d '%')
+    # ALSA (Marvin): do not raise volume; only ensure we are not fully muted by SoftMute.
+    # Capture/playback devices can be overridden via env.
+    export WAKEWORD_ALSA_DEVICE="${WAKEWORD_ALSA_DEVICE:-plughw:0,3}"
+    export MARVIN_ALSA_CAPTURE_DEVICE="${MARVIN_ALSA_CAPTURE_DEVICE:-$WAKEWORD_ALSA_DEVICE}"
+    export MARVIN_ALSA_PLAYBACK_DEVICE="${MARVIN_ALSA_PLAYBACK_DEVICE:-default}"
+    amixer -c 0 sset 'SoftMute Control' Unmute >/dev/null 2>&1 || true
+    # Cap only if absurdly high; never raise.
+    _vol=$(amixer -c 0 get 'PCM_Airplay' 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d '%')
     case "$_vol" in
         ''|*[!0-9]*) ;;
-        *) [ "$_vol" -gt 20 ] && pactl set-sink-volume master 20% 2>/dev/null ;;
+        *) [ "$_vol" -gt 80 ] && amixer -c 0 sset 'PCM_Airplay' 80% >/dev/null 2>&1 || true ;;
     esac
-    _speex_vol="100%"
 fi
-pactl set-source-mute speex 0 2>/dev/null
-pactl set-source-volume speex "$_speex_vol" 2>/dev/null
+export AUDIO_BACKEND
 
 # Ensure credentials exist in /data/capsula-yandex/credentials.json
 if [ ! -f /data/capsula-yandex/credentials.json ] && [ -f /etc/alice/yandex_credentials.json ]; then

@@ -21,7 +21,15 @@ pub(crate) fn set_hardware_mic_mute(mute: bool) {
             .env("PULSE_SERVER", &env_s)
             .args(["set-source-mute", "speex", arg])
             .status();
+        return;
     }
+    // ALSA/Marvin: no PulseAudio source. Best-effort: toggle capture via amixer if a capture control exists.
+    // (Safe no-op when control is absent.)
+    let card = crate::config::alsa_mixer_card();
+    let arg = if mute { "nocap" } else { "cap" };
+    let _ = Command::new("amixer")
+        .args(["-c", &card, "sset", "Capture", &arg])
+        .status();
 }
 
 pub(crate) fn apply_mic_mute(mute: bool, _announce: bool) {

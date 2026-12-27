@@ -1,0 +1,18 @@
+[Unit]
+Description=Marvin Alice voice assistant
+Wants=network-online.target sound.target dbus-session.service giechalsrv.service
+After=network-online.target sound.target dbus-session.service giechalsrv.service
+
+[Service]
+Type=simple
+Environment=AUDIO_BACKEND=alsa
+Environment=WAKEWORD_ALSA_DEVICE=plughw:0,3
+Environment=MARVIN_ALSA_CAPTURE_DEVICE=plughw:0,3
+Environment=MARVIN_ALSA_PLAYBACK_DEVICE=default
+ExecStart=/usr/bin/capsula-alice-launcher.sh
+Restart=always
+RestartSec=3
+# giechalsrv owns watchdog/LEDs; do not conflict.
+
+[Install]
+WantedBy=multi-user.target

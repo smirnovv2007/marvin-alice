@@ -1,11 +1,10 @@
 use std::{
-    path::Path,
     process::{Command, Stdio},
     sync::atomic::{AtomicU32, Ordering},
     time::{Duration, Instant},
 };
 
-use crate::config::find_pulse_socket;
+use crate::config::{alsa_mixer_card, alsa_mixer_control, find_pulse_socket, use_pulseaudio};
 use crate::hardware::display::{show_volume_overlay, CURRENT_VOLUME};
 use crate::hardware::ring::set_ring;
 use crate::state::{
@@ -46,7 +45,32 @@ pub(crate) fn base_db_to_volume(db: f32) -> u32 {
     }
 }
 
+fn read_alsa_master_volume() -> Option<u32> {
+    let card = alsa_mixer_card();
+    let control = alsa_mixer_control();
+    let out = Command::new("amixer")
+        .args(["-c", &card, "get", &control])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    for tok in text.split_whitespace() {
+        if let Some(num) = tok.strip_suffix('%') {
+            let cleaned = num.trim_start_matches('[');
+            if let Ok(v) = cleaned.parse::<u32>() {
+                return Some(v.min(100));
+            }
+        }
+    }
+    None
+}
+
 pub(crate) fn read_pulse_master_volume() -> Option<u32> {
+    if !use_pulseaudio() {
+        return read_alsa_master_volume();
+    }
     let sock = find_pulse_socket();
     let mut cmd = Command::new("pactl");
     if let Some(ref s) = sock {
@@ -84,7 +108,20 @@ pub(crate) fn read_pulse_master_volume() -> Option<u32> {
     None
 }
 
+fn apply_alsa_volume(vol: u32) {
+    let card = alsa_mixer_card();
+    let control = alsa_mixer_control();
+    let pct = format!("{}%", vol.min(100));
+    let mut cmd = Command::new("amixer");
+    cmd.args(["-c", &card, "sset", &control, &pct]);
+    spawn_reaped(&mut cmd);
+}
+
 pub(crate) fn apply_volume(vol: u32) {
+    if !use_pulseaudio() {
+        apply_alsa_volume(vol);
+        return;
+    }
     let sock = find_pulse_socket();
     #[cfg(feature = "base")]
     {
@@ -193,6 +230,12 @@ pub(crate) const MUSIC_PLAYING_FLAG: &str = "/tmp/alice_music_playing";
 
 pub(crate) fn spawn_music_volume_applier() {
     std::thread::spawn(|| {
+        if !use_pulseaudio() {
+            // Marvin/ALSA: no PulseAudio sink-inputs to duck; keep loop alive but inert.
+            loop {
+                std::thread::sleep(Duration::from_millis(1000));
+            }
+        }
         let mut last_applied_vol = MUSIC_VOLUME_NORMAL;
         let mut last_ids: Vec<u32> = Vec::new();
         let mut last_poll = Instant::now() - Duration::from_secs(10);

@@ -2,19 +2,18 @@ use std::{
     io::Write,
     process::{Command, Stdio},
     sync::atomic::{AtomicU32, Ordering},
-    time::Duration,
 };
 
-use crate::config::find_pulse_socket;
+use crate::config::{alsa_playback_device, find_pulse_socket, use_pulseaudio};
 use crate::state::now_ms;
 
 // ---------------------------------------------------------------------------
-// 4. Audio Output (PulseAudio master sink)
+// 4. Audio Output (PulseAudio master sink on VK Capsule, ALSA on Marvin)
 // ---------------------------------------------------------------------------
 pub(crate) static PLAYBACK_PID: AtomicU32 = AtomicU32::new(0);
-/// Момент, когда фоновый pacat реально закончил играть (0 = ещё играет).
-pub(crate) static PLAYBACK_DONE_AT_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
+/// Момент, когда фоновый плеер реально закончил играть (0 = ещё играет).
+pub(crate) static PLAYBACK_DONE_AT_MS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
 
 pub(crate) fn speech_still_playing() -> bool {
     PLAYBACK_PID.load(Ordering::SeqCst) > 0
@@ -30,26 +29,44 @@ pub(crate) fn stop_speech() {
     PLAYBACK_DONE_AT_MS.store(now_ms(), Ordering::SeqCst);
 }
 
-/// Общий стример PCM в pacat. Возвращает Sender — пишем чанки по мере прихода.
-/// pacat живёт в отдельном потоке, поэтому главный цикл НЕ блокируется:
-/// пока Алиса говорит, мы продолжаем читать микрофон и можем её перебить.
+/// Общий стример PCM в вывод. Возвращает Sender — пишем чанки по мере прихода.
+/// Плеер живёт в отдельном потоке, поэтому главный цикл НЕ блокируется.
 pub(crate) fn spawn_speech_stream(sample_rate: u32) -> Option<std::sync::mpsc::Sender<Vec<u8>>> {
     stop_speech();
-    let sock = find_pulse_socket();
 
-    let mut cmd = Command::new("pacat");
-    cmd.args([
-        "--playback",
-        "--device=master",
-        &format!("--rate={sample_rate}"),
-        "--channels=1",
-        "--format=s16le",
-        // Низкая задержка: 40 мс буфера вместо дефолтных ~2 с.
-        "--latency-msec=40",
-    ]);
-    if let Some(ref s) = sock {
-        cmd.env("PULSE_SERVER", format!("unix:{s}"));
-    }
+    let mut cmd = if use_pulseaudio() {
+        let mut c = Command::new("pacat");
+        c.args([
+            "--playback",
+            "--device=master",
+            &format!("--rate={sample_rate}"),
+            "--channels=1",
+            "--format=s16le",
+            "--latency-msec=40",
+        ]);
+        if let Some(ref s) = find_pulse_socket() {
+            c.env("PULSE_SERVER", format!("unix:{s}"));
+        }
+        c
+    } else {
+        let dev = alsa_playback_device();
+        let mut c = Command::new("aplay");
+        c.args([
+            "-q",
+            "-D",
+            &dev,
+            "-r",
+            &sample_rate.to_string(),
+            "-c",
+            "1",
+            "-f",
+            "S16_LE",
+            "-t",
+            "raw",
+        ]);
+        c
+    };
+
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -74,14 +91,14 @@ pub(crate) fn spawn_speech_stream(sample_rate: u32) -> Option<std::sync::mpsc::S
         let _ = PLAYBACK_PID.compare_exchange(pid, 0, Ordering::SeqCst, Ordering::SeqCst);
     });
 
-    println!("[TTS] Потоковое воспроизведение запущено (pacat PID={pid}, latency=40ms)");
+    let backend = if use_pulseaudio() { "pacat" } else { "aplay" };
+    println!("[TTS] Потоковое воспроизведение запущено ({backend} PID={pid})");
     Some(tx)
 }
 
-pub(crate) fn pcm_duration(bytes: usize, sample_rate: u32) -> Duration {
+pub(crate) fn pcm_duration(bytes: usize, sample_rate: u32) -> std::time::Duration {
     if sample_rate == 0 {
-        return Duration::ZERO;
+        return std::time::Duration::ZERO;
     }
-    Duration::from_secs_f32((bytes as f32) / ((sample_rate as f32) * 2.0))
+    std::time::Duration::from_secs_f32((bytes as f32) / ((sample_rate as f32) * 2.0))
 }
-

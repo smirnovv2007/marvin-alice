@@ -120,6 +120,34 @@ pub(crate) fn find_pulse_socket() -> Option<String> {
     found
 }
 
+pub(crate) fn use_pulseaudio() -> bool {
+    match std::env::var("AUDIO_BACKEND").ok().as_deref() {
+        Some("alsa") => return false,
+        Some("pulse") => return true,
+        _ => {}
+    }
+    find_pulse_socket().is_some()
+}
+
+pub(crate) fn alsa_capture_device() -> String {
+    std::env::var("MARVIN_ALSA_CAPTURE_DEVICE")
+        .or_else(|_| std::env::var("WAKEWORD_ALSA_DEVICE"))
+        .unwrap_or_else(|_| "plughw:0,3".to_string())
+}
+
+pub(crate) fn alsa_playback_device() -> String {
+    std::env::var("MARVIN_ALSA_PLAYBACK_DEVICE").unwrap_or_else(|_| "default".to_string())
+}
+
+pub(crate) fn alsa_mixer_card() -> String {
+    std::env::var("MARVIN_ALSA_MIXER_CARD").unwrap_or_else(|_| "0".to_string())
+}
+
+pub(crate) fn alsa_mixer_control() -> String {
+    std::env::var("MARVIN_ALSA_MIXER_CONTROL").unwrap_or_else(|_| "PCM_Airplay".to_string())
+}
+
+
 // ---------------------------------------------------------------------------
 // 2. Credentials
 // ---------------------------------------------------------------------------
