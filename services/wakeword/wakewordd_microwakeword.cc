@@ -33,8 +33,8 @@
 #define TRIGGER_FILE "/tmp/wakeword.trigger"
 #define ALICE_BUSY_FILE "/tmp/alice_busy"
 #define MUSIC_PLAYING_FILE "/tmp/alice_music_playing"
-#define WW_LIB_DEFAULT "/usr/lib/libc_ww.so"
-#define WW_MODEL_DEFAULT "/usr/lib/alisa.tflite"
+#define WW_LIB "/usr/lib/libc_ww.so"
+#define WW_MODEL "/usr/lib/alisa.tflite"
 #define WW_ARENA 32000
 #define WW_STEP_MS 10
 
@@ -52,11 +52,7 @@ static void sig_handler(int sig) {
     g_running = 0;
 }
 
-static std::string get_capture_cmd() {
-    const char *env = getenv("WAKEWORD_CAPTURE_CMD");
-    if (env && env[0]) return std::string(env);
-
-    // PulseAudio (VK Capsule stock / Linux desktop with PA)
+static std::string get_parec_cmd() {
     glob_t glob_res;
     if (glob("/tmp/pulse-*/native", 0, NULL, &glob_res) == 0 && glob_res.gl_pathc > 0) {
         std::string sock = glob_res.gl_pathv[0];
@@ -70,20 +66,7 @@ static std::string get_capture_cmd() {
     if (access("/var/run/pulse/native", F_OK) == 0) {
         return "PULSE_SERVER=unix:/var/run/pulse/native parec --device=speex --rate=16000 --channels=1 --format=s16le --latency-msec=20";
     }
-
-    // ALSA fallback (MTS Marvin / systems without PulseAudio)
-    const char *dev = getenv("WAKEWORD_ALSA_DEVICE");
-    if (!dev || !dev[0]) {
-        // Marvin: prefer PDM mic (pcmC0D3c, card0 device 3), then TDM-C voice.
-        if (access("/proc/asound/card0/pcm3c/info", R_OK) == 0) dev = "plughw:0,3";
-        else if (access("/proc/asound/card0/pcm2c/info", R_OK) == 0) dev = "plughw:0,2";
-        else dev = "default";
-    }
-    char buf[256];
-    snprintf(buf, sizeof(buf),
-             "exec arecord -q -D %s -r 16000 -c 1 -f S16_LE -t raw --period-size=160 --buffer-size=1600",
-             dev);
-    return std::string(buf);
+    return "parec --device=speex --rate=16000 --channels=1 --format=s16le --latency-msec=20";
 }
 
 static void trigger_wake() {
@@ -113,14 +96,9 @@ int main(int argc, char **argv) {
         return 0;
     }
 
-    const char *ww_lib = getenv("WW_LIB_PATH");
-    if (!ww_lib || !ww_lib[0]) ww_lib = WW_LIB_DEFAULT;
-    const char *ww_model = getenv("WW_MODEL_PATH");
-    if (!ww_model || !ww_model[0]) ww_model = WW_MODEL_DEFAULT;
-
-    void *lib = dlopen(ww_lib, RTLD_NOW);
+    void *lib = dlopen(WW_LIB, RTLD_NOW);
     if (!lib) {
-        fprintf(stderr, "[wakewordd] dlopen %s failed: %s\n", ww_lib, dlerror());
+        fprintf(stderr, "[wakewordd] dlopen %s failed: %s\n", WW_LIB, dlerror());
         return 1;
     }
     ww_open_t ww_open = (ww_open_t)dlsym(lib, "ww_open");
@@ -134,11 +112,11 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    if (access(ww_model, R_OK) != 0) {
-        fprintf(stderr, "[wakewordd] model %s missing.\n", ww_model);
+    if (access(WW_MODEL, R_OK) != 0) {
+        fprintf(stderr, "[wakewordd] model %s missing.\n", WW_MODEL);
         return 1;
     }
-    int rc = ww_open(ww_model, WW_ARENA, WW_STEP_MS);
+    int rc = ww_open(WW_MODEL, WW_ARENA, WW_STEP_MS);
     if (rc != 0) {
         fprintf(stderr, "[wakewordd] ww_open failed: %d %s\n", rc,
                 ww_error ? ww_error() : "");
@@ -148,14 +126,14 @@ int main(int argc, char **argv) {
            PROB_WINDOW, PROB_THRESHOLD, TRIGGER_COOLDOWN_SEC);
     fflush(stdout);
 
-    std::string cmd = get_capture_cmd();
+    std::string cmd = get_parec_cmd();
     printf("[wakewordd] Capture: %s\n", cmd.c_str());
     fflush(stdout);
 
     while (g_running) {
         FILE *pipe = popen(cmd.c_str(), "r");
         if (!pipe) {
-            perror("[wakewordd] popen capture failed");
+            perror("[wakewordd] popen parec failed");
             sleep(2);
             continue;
         }
