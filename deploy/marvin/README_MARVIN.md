@@ -14,18 +14,18 @@ Target: MTS Marvin (Amlogic AXG, aarch64, Buildroot 2017.02, glibc 2.23, systemd
 
 ## Wakeword on Marvin (glibc 2.23) — IMPORTANT
 
-Stock `wakewordd` + `libc_ww.so` + `alisa.tflite` are vendor aarch64 glibc binaries.
+Stock `libc_ww.so` + `alisa.tflite` are vendor aarch64 glibc binaries.
 `libc_ww.so` requires `GLIBC_2.27/2.29`, but Marvin ships glibc 2.23, so it cannot
 run on the stock system loader.
 
 **Workaround (no system libs touched):** side-install glibc 2.31 aarch64 under
-`/data/local/glibc29/` and run stock binaries via that loader.
+`/data/local/glibc29/` and run the binary via that loader.
 
 ### Install (one-time, on device)
 
 ```sh
 # 1) glibc 2.31 (Debian bullseye libc6 2.31-13+deb11u11_arm64)
-mkdir -p /data/local/glibc29/lib /data/local/glibc29/bin
+mkdir -p /data/local/glibc29/lib
 # copy ld-2.31.so, ld-linux-aarch64.so.1, libc-2.31.so, libc.so.6,
 #      libm-2.31.so, libm.so.6, libpthread-2.31.so, libpthread.so.0,
 #      libdl-2.31.so, libdl.so.2, librt-2.31.so, librt.so.1
@@ -39,15 +39,7 @@ exec "$GLIBC29/ld-linux-aarch64.so.1" --library-path "$GLIBC29:/lib:/usr/lib" "$
 SH
 chmod +x /data/local/glibc29/run-with-glibc29.sh
 
-# 3) parec -> ALSA shim (stock wakewordd hardcodes parec capture)
-cat > /data/local/glibc29/bin/parec <<'SH'
-#!/bin/sh
-DEV="${WAKEWORD_ALSA_DEVICE:-plughw:0,3}"
-exec arecord -q -D "$DEV" -r 16000 -c 1 -f S16_LE -t raw --period-size=160 --buffer-size=1600
-SH
-chmod +x /data/local/glibc29/bin/parec
-
-# 4) model/lib at paths hardcoded by stock wakewordd
+# 3) model/lib at paths hardcoded by stock wakewordd
 ln -s /data/local/tmp/libc_ww.so /usr/lib/libc_ww.so
 ln -s /data/local/tmp/alisa.tflite /usr/lib/alisa.tflite
 # (remove these symlinks to roll back)
@@ -55,12 +47,15 @@ ln -s /data/local/tmp/alisa.tflite /usr/lib/alisa.tflite
 
 ### Run wakewordd (Marvin)
 
+`wakewordd` source in this repo includes ALSA capture fallback (auto-selects
+`plughw:0,3` PDM when no PulseAudio). Build for glibc 2.23 and run via glibc29 loader:
+
 ```sh
-PATH=/data/local/glibc29/bin:$PATH WAKEWORD_ALSA_DEVICE=plughw:0,3 \
-  /data/local/glibc29/run-with-glibc29.sh /data/local/tmp/wakewordd-stock
+WAKEWORD_ALSA_DEVICE=plughw:0,3 \
+  /data/local/glibc29/run-with-glibc29.sh /data/local/tmp/wakewordd
 ```
 
-Verified on device: wakewordd starts, reads PDM mic via ALSA shim, reports
+Verified on device: starts, reads PDM mic via ALSA (`arecord`), reports
 `max probability over 5s: 0.0xx` (no crash, no stream interruption).
 
 ## Safe manual test (capsula-alice, no autostart)

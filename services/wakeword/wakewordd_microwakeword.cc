@@ -52,7 +52,11 @@ static void sig_handler(int sig) {
     g_running = 0;
 }
 
-static std::string get_parec_cmd() {
+static std::string get_capture_cmd() {
+    const char *env = getenv("WAKEWORD_CAPTURE_CMD");
+    if (env && env[0]) return std::string(env);
+
+    // PulseAudio (VK Capsule stock / Linux desktop with PA)
     glob_t glob_res;
     if (glob("/tmp/pulse-*/native", 0, NULL, &glob_res) == 0 && glob_res.gl_pathc > 0) {
         std::string sock = glob_res.gl_pathv[0];
@@ -66,7 +70,20 @@ static std::string get_parec_cmd() {
     if (access("/var/run/pulse/native", F_OK) == 0) {
         return "PULSE_SERVER=unix:/var/run/pulse/native parec --device=speex --rate=16000 --channels=1 --format=s16le --latency-msec=20";
     }
-    return "parec --device=speex --rate=16000 --channels=1 --format=s16le --latency-msec=20";
+
+    // ALSA fallback (MTS Marvin / systems without PulseAudio)
+    const char *dev = getenv("WAKEWORD_ALSA_DEVICE");
+    if (!dev || !dev[0]) {
+        // Marvin: prefer PDM mic (pcmC0D3c, card0 device 3), then TDM-C voice.
+        if (access("/proc/asound/card0/pcm3c/info", R_OK) == 0) dev = "plughw:0,3";
+        else if (access("/proc/asound/card0/pcm2c/info", R_OK) == 0) dev = "plughw:0,2";
+        else dev = "default";
+    }
+    char buf[256];
+    snprintf(buf, sizeof(buf),
+             "exec arecord -q -D %s -r 16000 -c 1 -f S16_LE -t raw --period-size=160 --buffer-size=1600",
+             dev);
+    return std::string(buf);
 }
 
 static void trigger_wake() {
@@ -126,14 +143,14 @@ int main(int argc, char **argv) {
            PROB_WINDOW, PROB_THRESHOLD, TRIGGER_COOLDOWN_SEC);
     fflush(stdout);
 
-    std::string cmd = get_parec_cmd();
+    std::string cmd = get_capture_cmd();
     printf("[wakewordd] Capture: %s\n", cmd.c_str());
     fflush(stdout);
 
     while (g_running) {
         FILE *pipe = popen(cmd.c_str(), "r");
         if (!pipe) {
-            perror("[wakewordd] popen parec failed");
+            perror("[wakewordd] popen capture failed");
             sleep(2);
             continue;
         }
