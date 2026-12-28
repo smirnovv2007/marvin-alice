@@ -33,8 +33,8 @@
 #define TRIGGER_FILE "/tmp/wakeword.trigger"
 #define ALICE_BUSY_FILE "/tmp/alice_busy"
 #define MUSIC_PLAYING_FILE "/tmp/alice_music_playing"
-#define WW_LIB "/usr/lib/libc_ww.so"
-#define WW_MODEL "/usr/lib/alisa.tflite"
+#define WW_LIB_DEFAULT "/usr/lib/libc_ww.so"
+#define WW_MODEL_DEFAULT "/usr/lib/alisa.tflite"
 #define WW_ARENA 32000
 #define WW_STEP_MS 10
 
@@ -113,9 +113,14 @@ int main(int argc, char **argv) {
         return 0;
     }
 
-    void *lib = dlopen(WW_LIB, RTLD_NOW);
+    const char *ww_lib = getenv("WW_LIB_PATH");
+    if (!ww_lib || !ww_lib[0]) ww_lib = WW_LIB_DEFAULT;
+    const char *ww_model = getenv("WW_MODEL_PATH");
+    if (!ww_model || !ww_model[0]) ww_model = WW_MODEL_DEFAULT;
+
+    void *lib = dlopen(ww_lib, RTLD_NOW);
     if (!lib) {
-        fprintf(stderr, "[wakewordd] dlopen %s failed: %s\n", WW_LIB, dlerror());
+        fprintf(stderr, "[wakewordd] dlopen %s failed: %s\n", ww_lib, dlerror());
         return 1;
     }
     ww_open_t ww_open = (ww_open_t)dlsym(lib, "ww_open");
@@ -129,11 +134,11 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    if (access(WW_MODEL, R_OK) != 0) {
-        fprintf(stderr, "[wakewordd] model %s missing.\n", WW_MODEL);
+    if (access(ww_model, R_OK) != 0) {
+        fprintf(stderr, "[wakewordd] model %s missing.\n", ww_model);
         return 1;
     }
-    int rc = ww_open(WW_MODEL, WW_ARENA, WW_STEP_MS);
+    int rc = ww_open(ww_model, WW_ARENA, WW_STEP_MS);
     if (rc != 0) {
         fprintf(stderr, "[wakewordd] ww_open failed: %d %s\n", rc,
                 ww_error ? ww_error() : "");
