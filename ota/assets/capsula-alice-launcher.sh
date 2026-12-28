@@ -36,9 +36,9 @@ killall -9 capsula_yandex_player.py 2>/dev/null
 
 # Stop previous daemons cleanly first so capsula-yandex drops child pactl subscribe, then -9
 # (Notice: keep capsula-bt alive if already running so active Bluetooth onboarding stays connected.)
-killall -TERM capsula-yandex capsula-alice wakewordd ring_daemon 2>/dev/null
+killall -TERM capsula-yandex capsula-alice wakewordd ring_daemon marvin-hal 2>/dev/null
 sleep 1
-killall -9 voice-agent voice-agent.sh btctl capsula-alice wakewordd parec capsula-audio paplay ring_daemon capsula-yandex 2>/dev/null
+killall -9 voice-agent voice-agent.sh btctl capsula-alice wakewordd parec capsula-audio paplay ring_daemon marvin-hal capsula-yandex 2>/dev/null
 sleep 1
 
 # Clean old triggers and FIFOs
@@ -107,16 +107,29 @@ else
 fi
 export AUDIO_BACKEND
 
+# MTS Marvin: giechalsrv owns buttons/LED on its session D-Bus; use marvin-hal
+# bridge instead of the VK ring_daemon (which drives /dev/led_multi_ctrl).
+MARVIN_HAL=0
+if [ "$AUDIO_BACKEND" = "alsa" ] && [ -x /usr/bin/marvin-hal ] && \
+   grep -q '@/tmp/dbus-session-0' /proc/net/unix 2>/dev/null; then
+    MARVIN_HAL=1
+fi
+export MARVIN_HAL
+
 # Ensure credentials exist in /data/capsula-yandex/credentials.json
 if [ ! -f /data/capsula-yandex/credentials.json ] && [ -f /etc/alice/yandex_credentials.json ]; then
     cp /etc/alice/yandex_credentials.json /data/capsula-yandex/credentials.json
     chmod 600 /data/capsula-yandex/credentials.json
 fi
 
-# Start LED ring daemon & Avahi mDNS
-killall -9 ring_daemon 2>/dev/null
+# Start LED ring daemon (or Marvin giechalsrv HAL bridge) & Avahi mDNS
+killall -9 ring_daemon marvin-hal 2>/dev/null
 /etc/init.d/S50avahi-daemon start 2>/dev/null
-nohup /usr/bin/ring_daemon >/tmp/ring_daemon.log 2>&1 </dev/null &
+if [ "$MARVIN_HAL" = "1" ]; then
+    nohup /usr/bin/marvin-hal >/tmp/marvin-hal.log 2>&1 </dev/null &
+else
+    nohup /usr/bin/ring_daemon >/tmp/ring_daemon.log 2>&1 </dev/null &
+fi
 sleep 1
 
 # Start Onboarding Web Portal on ports 80 & 8080 (when present)
@@ -143,7 +156,12 @@ sleep 1
 # Start Wakeword spotter daemon (neural model)
 killall -9 wakewordd parec 2>/dev/null
 if [ -s /usr/lib/alisa.tflite ] || [ -s /data/model.tflite ]; then
-    nohup /usr/bin/wakewordd >/tmp/wakewordd.log 2>&1 </dev/null &
+    if [ "$MARVIN_HAL" = "1" ] && [ -x /data/local/glibc29/run-with-glibc29.sh ]; then
+        # libc_ww.so needs GLIBC_2.29; Marvin ships 2.23, so use isolated glibc 2.31 loader.
+        nohup /data/local/glibc29/run-with-glibc29.sh /usr/bin/wakewordd >/tmp/wakewordd.log 2>&1 </dev/null &
+    else
+        nohup /usr/bin/wakewordd >/tmp/wakewordd.log 2>&1 </dev/null &
+    fi
     sleep 1
 else
     echo "ERROR: wakeword model missing or empty! Wakeword daemon not started." >> /tmp/wakewordd.log

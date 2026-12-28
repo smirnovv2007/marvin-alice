@@ -1,11 +1,11 @@
 {
-  "tag": "v20261209.53",
-  "version": "20261209.53",
+  "tag": "v20261228.1",
+  "version": "20261228.1",
   "name": "Capsule Alice OTA 20261209.53 (Base 2019)",
   "manifest_txt": "manifest-base.txt",
   "manifest_json": "manifest-base.json",
   "asset_url_base": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/{path}",
-  "body": "Deskctl Bridge + WOL PC control (power & apps), PC setup UI in capsule-bt-setup.apk via capsula-bt SPP, and OTA 20261209.52.",
+  "body": "Marvin Stage 2: giechalsrv D-Bus HAL bridge (buttons/LED/mute sync), ALSA backend and wakewordd ALSA capture fallback.",
   "files": [
     {
       "dest": "/usr/bin/capsula-ota",
@@ -89,6 +89,12 @@
       "dest": "/usr/bin/capsula-alice-launcher.sh",
       "asset": "capsula-alice-launcher.sh",
       "source": "ota/assets/capsula-alice-launcher.sh",
+      "mode": "755"
+    },
+    {
+      "dest": "/usr/bin/marvin-hal",
+      "asset": "marvin-hal",
+      "source": "ota/assets/marvin-hal",
       "mode": "755"
     },
     {

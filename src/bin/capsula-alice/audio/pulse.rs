@@ -57,9 +57,9 @@ fn read_alsa_master_volume() -> Option<u32> {
     }
     let text = String::from_utf8_lossy(&out.stdout);
     for tok in text.split_whitespace() {
-        if let Some(num) = tok.strip_suffix('%') {
-            let cleaned = num.trim_start_matches('[');
-            if let Ok(v) = cleaned.parse::<u32>() {
+        // amixer prints e.g. "[25%]" (not "25%").
+        if let Some(num) = tok.strip_prefix('[').and_then(|t| t.strip_suffix("%]")) {
+            if let Ok(v) = num.parse::<u32>() {
                 return Some(v.min(100));
             }
         }

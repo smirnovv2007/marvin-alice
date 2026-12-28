@@ -1,13 +1,13 @@
 {
-  "version": "20261209.53",
-  "tag": "v20261209.53",
+  "version": "20261228.1",
+  "tag": "v20261228.1",
   "files": [
     {
       "dest": "/usr/bin/capsula-ota",
       "asset": "capsula-ota.sh",
       "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-ota.sh",
-      "sha256": "c9b14d6380c97bc7188ea94621bd7f7a83d4ac3ddcb67555e7954d2116137cf5",
-      "size": 33024,
+      "sha256": "8456cd614b49e2050960571fb671711df56de706040b1c6c62519341195ee6fd",
+      "size": 33393,
       "mode": "755"
     },
     {
@@ -70,8 +70,8 @@
       "dest": "/usr/bin/wakewordd",
       "asset": "wakewordd",
       "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/wakewordd",
-      "sha256": "cc757b89a37479615304dc53ada53b084fe610c1e959fda209d110c4463e9268",
-      "size": 2314720,
+      "sha256": "43ed8b90ae3b0bff357e7ce42bbaf0bc27c2b115ebf93daea0c775c649f689fe",
+      "size": 2165648,
       "mode": "755"
     },
     {
@@ -110,8 +110,16 @@
       "dest": "/usr/bin/capsula-alice-launcher.sh",
       "asset": "capsula-alice-launcher.sh",
       "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/capsula-alice-launcher.sh",
-      "sha256": "a5127469d087428b469ad0b9e55bc3d4a08acf92947afb3f6d9cca0c18718750",
-      "size": 6704,
+      "sha256": "67b832481047180a59dee8f8216aea05de38f56dc76ebc2fd7d24ed0583dcbfb",
+      "size": 7537,
+      "mode": "755"
+    },
+    {
+      "dest": "/usr/bin/marvin-hal",
+      "asset": "marvin-hal",
+      "url": "https://raw.githubusercontent.com/smirnovv2007/marvin-alice/main/ota/assets/marvin-hal",
+      "sha256": "07694f78ec8dd8b328af31767afe92486c7c252a3525da2f718002580a2e75bc",
+      "size": 1274944,
       "mode": "755"
     },
     {

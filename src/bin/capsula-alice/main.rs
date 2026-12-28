@@ -157,7 +157,12 @@ fi
     #[cfg(feature = "base")]
     let initial_muted = read_base_mic_muted().unwrap_or(false);
     #[cfg(not(feature = "base"))]
-    let initial_muted = false;
+    let initial_muted = if !config::use_pulseaudio() {
+        // On MTS Marvin giechalsrv owns the hardware mute flag; start in sync with it.
+        Path::new("/var/tmp/giechal-mute-flag").exists()
+    } else {
+        false
+    };
     apply_mic_mute(initial_muted, false);
 
     // 5. Setup Uniproxy session & warm up Yandex Radio catalog in background

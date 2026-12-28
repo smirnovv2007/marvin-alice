@@ -33,11 +33,15 @@ path = "src/bin/capsula-alice/main.rs"
 name = "capsula-bt"
 path = "src/bin/capsula-bt.rs"
 
+[[bin]]
+name = "marvin-hal"
+path = "src/bin/marvin-hal.rs"
+
 [dependencies]
 anyhow = "1.0"
 axum = "0.8"
 base64 = "0.22"
-futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "alloc"] }
 libc = "0.2"
 pbkdf2 = "0.12"
 rand = "0.8"

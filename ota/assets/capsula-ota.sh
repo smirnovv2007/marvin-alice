@@ -208,6 +208,7 @@ allowed_dest() {
         /usr/lib/libc_ww.so|\
         /usr/lib/alisa.tflite|\
         /usr/bin/ring_daemon|\
+        /usr/bin/marvin-hal|\
         /usr/bin/capsula-led|\
         /usr/bin/capsule_onboarding|\
         /etc/init.d/S98capsula-ota|\
@@ -406,15 +407,17 @@ health_check_services() {
         p1_alice=$(pidof -s capsula-alice 2>/dev/null || printf '')
         p1_wake=$(pidof -s wakewordd 2>/dev/null || printf '')
         p1_ring=$(pidof -s ring_daemon 2>/dev/null || printf '')
-        if [ -n "$p1_alice" ] && [ -n "$p1_wake" ] && [ -n "$p1_ring" ]; then
-            p1="${p1_alice}:${p1_wake}:${p1_ring}"
+        p1_hal=$(pidof -s marvin-hal 2>/dev/null || printf '')
+        if [ -n "$p1_alice" ] && [ -n "$p1_wake" ] && { [ -n "$p1_ring" ] || [ -n "$p1_hal" ]; }; then
+            p1="${p1_alice}:${p1_wake}:${p1_ring}:${p1_hal}"
             sleep 5
             p2_alice=$(pidof -s capsula-alice 2>/dev/null || printf '')
             p2_wake=$(pidof -s wakewordd 2>/dev/null || printf '')
             p2_ring=$(pidof -s ring_daemon 2>/dev/null || printf '')
-            p2="${p2_alice}:${p2_wake}:${p2_ring}"
+            p2_hal=$(pidof -s marvin-hal 2>/dev/null || printf '')
+            p2="${p2_alice}:${p2_wake}:${p2_ring}:${p2_hal}"
             if [ "$p1" = "$p2" ]; then
-                log "Health check passed: alice/wakewordd/ring_daemon stable ($p1)."
+                log "Health check passed: alice/wakewordd/(ring_daemon|marvin-hal) stable ($p1)."
                 return 0
             fi
             log "PID instability detected: $p1 -> $p2"
@@ -458,6 +461,7 @@ atomic_replace_file() {
             /usr/bin/wakewordd) killall -9 wakewordd 2>/dev/null ;;
             /usr/bin/capsula-yandex) killall -9 capsula-yandex 2>/dev/null ;;
             /usr/bin/ring_daemon) killall -9 ring_daemon 2>/dev/null ;;
+            /usr/bin/marvin-hal) killall -9 marvin-hal 2>/dev/null ;;
         esac
         sleep 1
         _try=$((_try + 1))
@@ -473,7 +477,7 @@ restore_snapshot() {
     # Its lock is a directory, so rm -f is not enough.
     killall -9 capsula-alice-launcher.sh 2>/dev/null
     rm -rf /var/run/capsula-alice-launcher.lock 2>/dev/null
-    killall -9 capsula-alice wakewordd capsula-yandex ring_daemon 2>/dev/null
+    killall -9 capsula-alice wakewordd capsula-yandex ring_daemon marvin-hal 2>/dev/null
     rm -f /usr/bin/*.new /etc/init.d/*.new 2>/dev/null
     _rollback_ok=1
     while IFS='|' read -r _dest _mode; do
@@ -769,6 +773,7 @@ do_check() {
                 /usr/bin/wakewordd) killall -9 wakewordd 2>/dev/null ;;
                 /usr/bin/capsula-yandex) killall -9 capsula-yandex 2>/dev/null ;;
                 /usr/bin/ring_daemon) killall -9 ring_daemon 2>/dev/null ;;
+            /usr/bin/marvin-hal) killall -9 marvin-hal 2>/dev/null ;;
             esac
             sleep 1
             _try=$((_try + 1))
